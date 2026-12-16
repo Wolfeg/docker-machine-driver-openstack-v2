@@ -3,8 +3,15 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".gitignore"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".gitignore"
 
 permissions:
   contents: read
@@ -13,8 +20,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Check formatting
@@ -27,63 +34,5 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -race -v ./...
-
-  build:
-    needs: test
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: Build binary
-        env:
-          CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-        run: |
-          mkdir -p dist
-          go build -trimpath -ldflags="-s -w" \
-            -o "dist/docker-machine-driver-openstack-v2-${GOOS}-${GOARCH}" .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: docker-machine-driver-openstack-v2-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Create checksums
-        run: |
-          cd dist
-          sha256sum docker-machine-driver-openstack-v2-* > checksums.txt
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          args=(--verify-tag --generate-notes --title "$TAG")
-          if [[ "$TAG" == *-* ]]; then
-            args+=(--prerelease)
-          fi
-          gh release create "$TAG" dist/* "${args[@]}"
+      - name: Build
+        run: go build -trimpath -o /dev/null .
