@@ -1,0 +1,13 @@
+/docker-machine-driver-openstack-v2
+/dist/
+*.test
+*.out
+clouds.yaml
+secure.yaml
+# Added by code-review-graph
+.code-review-graph/
+# >>> code-review-graph install files >>>
+# Added by `code-review-graph install --gitignore`. `uninstall` removes this block.
+/AGENTS.md
+/GEMINI.md
+# <<< code-review-graph install files <<<
