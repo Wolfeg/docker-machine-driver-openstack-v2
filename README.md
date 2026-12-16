@@ -1,5 +1,9 @@
 # docker-machine-driver-openstack-v2
 
+[![CI](https://github.com/Wolfeg/docker-machine-driver-openstack-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/Wolfeg/docker-machine-driver-openstack-v2/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Wolfeg/docker-machine-driver-openstack-v2)](https://github.com/Wolfeg/docker-machine-driver-openstack-v2/releases)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Standalone external `docker-machine` / GitLab Runner (`docker+machine`) driver for modern OpenStack clouds, built on `github.com/gophercloud/gophercloud/v2`.
 
 Because the legacy built-in `openstack` driver is hardcoded in `docker-machine`'s `CoreDrivers`, this external plugin registers under the driver name `openstack-v2` (`--driver openstack-v2`).
@@ -13,17 +17,39 @@ Because the legacy built-in `openstack` driver is hardcoded in `docker-machine`'
 - **Resilient & Idempotent Cleanup:** tracks driver-owned resources (server metadata `docker-machine-uid`, Floating IP description `docker-machine-uid:<uid>`, and deterministic `dm-<uid>` KeyPair names) for orphan recovery on interrupted `create`, retries rate limits (`429`) and transient polling errors, verifies project/region context, deletes only driver-owned resources on `rm`, and tolerates HTTP `404`.
 - **Preemptible VM Friendly:** supports Nova tags (e.g. `2.72` + `preemptible` in Selectel) and maps non-standard `EXPIRED` status to `Stopped`.
 
+## Requirements
+
+- `docker-machine` (recommended: [GitLab fork](https://gitlab.com/gitlab-org/ci-cd/docker-machine)).
+- OpenStack cloud with **Keystone v3**, **Glance v2**, **Neutron v2**, and **Nova v2.1+** (`>= 2.52` for `--openstack-tag`, `>= 2.67` for `--openstack-volume-type`).
+- Go `1.26.5+` (only when building from source).
+
 ## Installation
 
-Requires Go `1.26.5` or newer when building from source. Build and place the binary into your `$PATH` (for example `/usr/local/bin`):
+### From GitHub Releases
+
+Download the prebuilt binary for your platform (`linux-amd64`, `linux-arm64`, `darwin-amd64`, or `darwin-arm64`), save it as `docker-machine-driver-openstack-v2` in `$PATH`, and make it executable:
 
 ```bash
-git clone https://github.com/wolfeg/docker-machine-driver-openstack-v2.git
+curl -fsSL https://github.com/Wolfeg/docker-machine-driver-openstack-v2/releases/latest/download/docker-machine-driver-openstack-v2-linux-amd64 \
+  -o /usr/local/bin/docker-machine-driver-openstack-v2
+chmod +x /usr/local/bin/docker-machine-driver-openstack-v2
+```
+
+Verify installation:
+
+```bash
+docker-machine create --driver openstack-v2 --help
+```
+
+SHA-256 checksums (`checksums.txt`) are published alongside each release.
+
+### From Source
+
+```bash
+git clone https://github.com/Wolfeg/docker-machine-driver-openstack-v2.git
 cd docker-machine-driver-openstack-v2
 go build -o /usr/local/bin/docker-machine-driver-openstack-v2 .
 ```
-
-If downloading a prebuilt binary from GitHub Releases (e.g. `docker-machine-driver-openstack-v2-linux-amd64`), rename it to `docker-machine-driver-openstack-v2`, make it executable (`chmod +x`), and place it in `$PATH`.
 
 ## Quick Examples
 
@@ -179,7 +205,6 @@ Run `docker-machine create --driver openstack-v2 --help` to see all available fl
 - **Secrets Hygiene:** `docker-machine` stores driver fields in `config.json` (and prints them via `docker-machine inspect`). Prefer `--openstack-cloud` (`clouds.yaml` with `0600` permissions) so passwords and Application Credential secrets are not persisted in machine configs.
 - **High-Scale Autoscaling & KeyPair Quota:** by default, the driver creates one ephemeral Nova keypair (`dm-<uid>`) per VM and deletes it on `rm`. For large GitLab Runner fleets (Nova's default `key_pairs` quota is 100), pass a shared pre-created keypair via `--openstack-keypair-name` + `--openstack-private-key-file`.
 - **Keep Boot Volume on Rollback:** if `--openstack-keep-volume-on-termination` is enabled and `create` fails after Nova has already created the boot volume, deleting the server during rollback preserves that Cinder volume by design.
-- **Pre-built Release Binaries:** when downloading from GitHub Releases, rename `docker-machine-driver-openstack-v2-<os>-<arch>` to `docker-machine-driver-openstack-v2`, mark it executable (`chmod +x`), and place it in `$PATH`.
 
 ## Development
 
@@ -188,3 +213,7 @@ go vet ./...
 go test -race -v ./...
 go build -o docker-machine-driver-openstack-v2 .
 ```
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
